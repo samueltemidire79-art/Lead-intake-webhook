@@ -1,0 +1,15 @@
+{
+  "name": "automation",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "lead-intake.js",
+  "scripts": {
+    "start": "node lead-intake.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
