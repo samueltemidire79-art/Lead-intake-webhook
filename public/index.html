@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lead Intake AI Assistant</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    header {
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .name-bar {
+      padding: 8px 16px;
+      background: #162032;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .name-bar input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    .name-bar input:focus { border-color: var(--accent); }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg img {
+      display: block;
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      object-fit: cover;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .typing {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    #previewBar {
+      display: none;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      align-items: center;
+      gap: 10px;
+    }
+    #previewBar img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    #previewBar span { font-size: 12px; color: var(--muted); flex: 1; }
+    #removeImg {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .composer {
+      padding: 10px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { background: var(--surface-2); }
+    .icon-btn.recording {
+      background: var(--danger);
+      border-color: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    #messageInput {
+      flex: 1;
+      min-height: 40px;
+      max-height: 120px;
+      resize: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    #messageInput:focus { border-color: var(--accent); }
+
+    #sendBtn {
+      height: 40px;
+      padding: 0 16px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #sendBtn:hover { background: var(--accent-hover); }
+    #sendBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Lead Intake Assistant</h1>
+        <p>Chat, snap a photo, or use your voice</p>
+      </div>
+      <div class="status"><span class="dot"></span> Online</div>
+    </header>
+
+    <div class="name-bar">
+      <label for="nameInput">Name:</label>
+      <input id="nameInput" type="text" placeholder="Your name (e.g. Samuel)" />
+    </div>
+
+    <main id="chat">
+      <div class="msg ai">Hey! Send a message, attach a photo, or tap the mic to talk. I'll classify your request and reply right away.</div>
+    </main>
+
+    <div id="previewBar">
+      <img id="previewImg" alt="Selected preview" />
+      <span id="previewName">Image attached</span>
+      <button id="removeImg" type="button">Remove</button>
+    </div>
+
+    <form id="chatForm" class="composer">
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+      <button id="cameraBtn" class="icon-btn" type="button" title="Take or attach photo">📷</button>
+      <button id="micBtn" class="icon-btn" type="button" title="Voice input">🎤</button>
+      <textarea id="messageInput" rows="1" placeholder="Type a message..."></textarea>
+      <button id="sendBtn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('chatForm');
+    const nameInput = document.getElementById('nameInput');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const cameraInput = document.getElementById('cameraInput');
+    const previewBar = document.getElementById('previewBar');
+    const previewImg = document.getElementById('previewImg');
+    const previewName = document.getElementById('previewName');
+    const removeImg = document.getElementById('removeImg');
+    const micBtn = document.getElementById('micBtn');
+
+    let attachedImageDataUrl = null;
+
+    function scrollToBottom() {
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addMessage({ role, text, tag, imageUrl, isTyping }) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}` + (isTyping ? ' typing' : '');
+
+      if (imageUrl) {
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        div.appendChild(img);
+      }
+      if (tag) {
+        const badge = document.createElement('div');
+        badge.className = 'tag';
+        badge.textContent = tag;
+        div.appendChild(badge);
+      }
+      if (text) {
+        const body = document.createElement('div');
+        body.textContent = text;
+        div.appendChild(body);
+      }
+
+      chat.appendChild(div);
+      scrollToBottom();
+      return div;
+    }
+
+    // Auto-resize textarea
+    messageInput.addEventListener('input', () => {
+      messageInput.style.height = 'auto';
+      messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+    });
+
+    // Camera / image upload
+    cameraBtn.addEventListener('click', () => cameraInput.click());
+    cameraInput.addEventListener('change', () => {
+      const file = cameraInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        attachedImageDataUrl = e.target.result;
+        previewImg.src = attachedImageDataUrl;
+        previewName.textContent = file.name || 'Image attached';
+        previewBar.style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removeImg.addEventListener('click', () => {
+      attachedImageDataUrl = null;
+      cameraInput.value = '';
+      previewBar.style.display = 'none';
+    });
+
+    // Voice-to-text (Web Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      micBtn.disabled = true;
+      micBtn.title = 'Voice input not supported in this browser';
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+
+      let listening = false;
+      micBtn.addEventListener('click', () => {
+        if (listening) {
+          recognition.stop();
+        } else {
+          recognition.start();
+        }
+      });
+
+      recognition.onstart = () => {
+        listening = true;
+        micBtn.classList.add('recording');
+      };
+      recognition.onend = () => {
+        listening = false;
+        micBtn.classList.remove('recording');
+      };
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        messageInput.value = (messageInput.value ? messageInput.value + ' ' : '') + transcript;
+        messageInput.dispatchEvent(new Event('input'));
+      };
+      recognition.onerror = () => {
+        listening = false;
+        micBtn.classList.remove('recording');
+      };
+    }
+
+    // Submit message
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim() || 'Guest';
+      const message = messageInput.value.trim();
+      if (!message && !attachedImageDataUrl) return;
+
+      const sentImage = attachedImageDataUrl;
+      addMessage({ role: 'user', text: message || '(Sent an image)', imageUrl: sentImage });
+
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+      attachedImageDataUrl = null;
+      cameraInput.value = '';
+      previewBar.style.display = 'none';
+
+      sendBtn.disabled = true;
+      const typingEl = addMessage({ role: 'ai', text: 'Thinking...', isTyping: true });
+
+      try {
+        const res = await fetch('/webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            message: message || 'User attached an image.',
+            image: sentImage || undefined
+          })
+        });
+        const data = await res.json();
+        typingEl.remove();
+
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+
+        addMessage({
+          role: 'ai',
+          tag: data.category || 'Reply',
+          text: data.reply || JSON.stringify(data, null, 2)
+        });
+      } catch (err) {
+        typingEl.remove();
+        addMessage({ role: 'ai', tag: 'Error', text: err.message });
+      } finally {
+        sendBtn.disabled = false;
+        messageInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
