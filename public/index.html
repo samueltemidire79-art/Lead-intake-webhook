@@ -417,16 +417,42 @@
             image: sentImage || undefined
           })
         });
-        const data = await res.json();
+
+        if (!res.ok || !res.body) {
+          throw new Error(`Request failed (${res.status})`);
+        }
+
         typingEl.remove();
+        const aiMsg = addMessage({ role: 'ai', tag: 'Reply', text: '' });
+        const bodyEl = aiMsg.lastChild;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
 
-        if (!res.ok) throw new Error(data.error || 'Request failed');
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
 
-        addMessage({
-          role: 'ai',
-          tag: data.category || 'Reply',
-          text: data.reply || JSON.stringify(data, null, 2)
-        });
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop();
+
+          for (const frame of frames) {
+            const line = frame.replace(/^data:\s*/, '').trim();
+            if (!line) continue;
+
+            const evt = JSON.parse(line);
+            if (evt.error) throw new Error(evt.error);
+            if (evt.category) {
+              const badge = aiMsg.querySelector('.tag');
+              if (badge) badge.textContent = evt.category;
+            }
+            if (evt.text) {
+              bodyEl.textContent += evt.text;
+              scrollToBottom();
+            }
+          }
+        }
       } catch (err) {
         typingEl.remove();
         addMessage({ role: 'ai', tag: 'Error', text: err.message });
