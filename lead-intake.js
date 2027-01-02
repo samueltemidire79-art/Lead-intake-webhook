@@ -54,6 +54,9 @@ app.post('/webhook', async (req, res) => {
 });
 
 app.use(express.static('public'));
+app.get('/health', (req, res) => {
+  res.status(200).json({ ok: true });
+});
 app.listen(PORT, () => {
   console.log(`Lead intake server running on http://localhost:${PORT}`);
 });
