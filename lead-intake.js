@@ -3,8 +3,8 @@ import express from 'express';
 import { GoogleGenAI } from '@google/genai';
 
 const app = express();
-app.use(express.json());
-app.use(express.static('public'));
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ limit: '15mb', extended: true }));
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -31,12 +31,12 @@ app.post('/webhook', async (req, res) => {
     res.write(`data: ${JSON.stringify({ category: 'Lead' })}\n\n`);
 
     const stream = await ai.models.generateContentStream({
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash',
       contents: [{ role: 'user', parts }],
       config: {
-        systemInstruction: 'Classify lead briefly. Reply in 2-4 short sentences.',
-        maxOutputTokens: 220
-      }
+  systemInstruction: 'Classify the incoming message as Lead, Support, or Spam. Then give accurate, factual, helpful answers without padding or making things up. Only state what you know; if something is uncertain or missing, say so clearly.',
+  maxOutputTokens: 500
+}
     });
 
     for await (const chunk of stream) {
